@@ -71,7 +71,7 @@ Create a JSON file (`rules.json`) to specify how each column should be anonymize
   "address": "address",
   "birth_date": "date",
   "user_id": "id",
-  "salary": "numeric",
+  "salary": "float",
   "internal_notes": "skip"
 }
 ```
@@ -91,8 +91,9 @@ python main.py data.csv -r rules.json
 | `ssn` | Social Security Numbers | `123-45-6789` → `987-65-4321` |
 | `address` | Addresses | `123 Main St` → `456 Oak Ave` |
 | `date` | Dates (±30 day offset) | `2023-01-15` → `2023-02-10` |
-| `id` | IDs (hashed) | `user123` → `a1b2c3d4e5f6` |
-| `numeric` | Numbers (±10% noise) | `1000` → `1050` |
+| `id` | IDs (randomized) | `user123` → `random7digit` |
+| `integer` | Integers (digit randomization) | `1234` → `5678` |
+| `decimal` | Floats (±10% noise) | `1000.50` → `1050.25` |
 | `skip` | Don't anonymize | Original value preserved |
 | `generic` | Hash the data | `any text` → `a1b2c3d4e5f6` |
 
