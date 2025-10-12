@@ -17,7 +17,7 @@ A Python tool for anonymizing sensitive data in CSV and Excel files while preser
 - Python 3.6+
 
 ### Install Dependencies
-Will install the `pandas`, `faker`, and `openpyxl` libraries
+Will install the `pandas`, `faker`, `openpyxl`, `colorama` python libraries
 ```bash
 pip install -r requirements.txt
 ```
