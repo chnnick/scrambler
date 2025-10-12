@@ -204,3 +204,6 @@ pip install pandas faker openpyxl
 - Use `skip` type for columns that don't need anonymization
 - Set a seed for reproducible results during testing
 
+# try it out!
+`python main.py test_data.csv -i`
+
