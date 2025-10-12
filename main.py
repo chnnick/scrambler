@@ -242,6 +242,7 @@ def main():
     parser.add_argument('-c', '--clipboard', action='store_true', help='Process clipboard data')
     parser.add_argument('-s', '--seed', type=int, help='Random seed for reproducible results')
     parser.add_argument('-r', '--rules', help='JSON file with column anonymization rules')
+    parser.add_argument('-i', '--interactive', action='store_true', help='Manually process each column for anonymization')
     
     args = parser.parse_args()
     

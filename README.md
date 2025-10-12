@@ -1,4 +1,4 @@
-# Data Scrambler - CSV/Excel Anonymization Tool
+# Scrambler - CSV/Excel Anonymization Tool
 
 A Python tool for anonymizing sensitive data in CSV and Excel files while preserving data structure and relationships. Perfect for creating test datasets, protecting privacy, and preparing data for sharing.
 
@@ -41,6 +41,14 @@ python main.py data.csv -o anonymized_output.csv
 ```bash
 # Copy data from Excel/Sheets, then run:
 python main.py --clipboard
+```
+
+### Interactive Processing
+```bash
+# Interactive mode - manually choose anonymization for each column
+python main.py data.csv -i
+python main.py data.xlsx -i
+python main.py --clipboard -i
 ```
 
 ## Advanced Usage
@@ -98,7 +106,8 @@ Options:
   -c, --clipboard       Process clipboard data
   -s, --seed INT        Random seed for reproducible results
   -r, --rules FILE      JSON file with column anonymization rules
-  -h, --help           Show help message
+  -i, --interactive     Manually process each column for anonymization
+  -h, --help            Show help message
 ```
 
 ## Usage Examples
@@ -121,7 +130,25 @@ python main.py sales_data.xlsx -o anonymized_sales.xlsx
 3. Anonymized data is copied back to clipboard
 4. File is also saved as `anonymized_data_YYYYMMDD_HHMMSS.csv`
 
-### Example 4: Custom Rules
+### Example 4: Interactive Usage
+Interactive mode lets you manually choose how to anonymize each column:
+
+```bash
+# Using clipboard input:
+python main.py --clipboard -i
+
+# Using file input:
+python main.py customer_data.csv -i
+python main.py customer_data.xlsx -i
+```
+
+In interactive mode, the program will:
+1. Show you each column and its detected data type
+2. Ask if you want to change the anonymization method
+3. Let you choose from available anonymization types
+4. Apply your choices and process the file
+
+### Example 5: Custom Rules
 Create `custom_rules.json`:
 ```json
 {
