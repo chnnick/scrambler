@@ -17,6 +17,7 @@ A Python tool for anonymizing sensitive data in CSV and Excel files while preser
 - Python 3.6+
 
 ### Install Dependencies
+Will install the `pandas`, `faker`, and `openpyxl` libraries
 ```bash
 pip install -r requirements.txt
 ```
@@ -203,4 +204,7 @@ pip install pandas faker openpyxl
 - For large files (>100k rows), consider processing in chunks
 - Use `skip` type for columns that don't need anonymization
 - Set a seed for reproducible results during testing
+
+# try it out!
+`python main.py test_data.csv -i`
 
