@@ -10,6 +10,10 @@ from datetime import datetime, timedelta
 from faker import Faker
 import re
 from typing import Dict, Any, List
+from colorama import Fore, Back, Style, init
+
+# Initialize colorama for cross-platform color support
+init(autoreset=True)
 
 
 class Scrambler:
@@ -184,7 +188,7 @@ class Scrambler:
             else:
                 data_type = self.detect_data_type(column, df_copy[column].head(10).tolist())
             
-            print(f"Anonymizing column '{column}' as type: {data_type}")
+            print(f"{Fore.CYAN}→{Style.RESET_ALL} Anonymizing column {Fore.YELLOW}'{column}'{Style.RESET_ALL} as type: {Fore.GREEN}{data_type}{Style.RESET_ALL}")
             
             # Apply appropriate anonymization
             if data_type == 'email':

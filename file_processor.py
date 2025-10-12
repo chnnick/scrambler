@@ -7,6 +7,10 @@ import pandas as pd
 from datetime import datetime
 from typing import Dict, Optional
 from scrambler import Scrambler
+from colorama import Fore, Back, Style, init
+
+# Initialize colorama for cross-platform color support
+init(autoreset=True)
 
 
 def process_file(input_file: str, output_file: str, column_rules: Optional[Dict[str, str]] = None, 
@@ -27,8 +31,8 @@ def process_file(input_file: str, output_file: str, column_rules: Optional[Dict[
     else:
         raise ValueError("Unsupported file type. Use CSV or Excel files.")
     
-    print(f"Loaded file with {len(df)} rows and {len(df.columns)} columns")
-    print(f"Columns: {', '.join(df.columns)}")
+    print(f"{Fore.GREEN}✓{Style.RESET_ALL} Loaded file with {Fore.CYAN}{len(df)}{Style.RESET_ALL} rows and {Fore.CYAN}{len(df.columns)}{Style.RESET_ALL} columns")
+    print(f"{Fore.BLUE}Columns:{Style.RESET_ALL} {', '.join(df.columns)}")
     
     # Anonymize data
     anonymizer = Scrambler(seed=seed)
@@ -39,6 +43,7 @@ def process_file(input_file: str, output_file: str, column_rules: Optional[Dict[
         column_rules = interactive_mode(df)
 
     df_anonymized = anonymizer.anonymize_dataframe(df, column_rules)
+
     
     # Save output
     if output_file.endswith(('.xlsx', '.xls')):
@@ -46,14 +51,14 @@ def process_file(input_file: str, output_file: str, column_rules: Optional[Dict[
     else:
         df_anonymized.to_csv(output_file, index=False)
     
-    print(f"\nAnonymized data saved to: {output_file}")
+    print(f"\n{Fore.GREEN}✓{Style.RESET_ALL} Anonymized data saved to: {Fore.YELLOW}{output_file}{Style.RESET_ALL}")
 
 
 def process_clipboard(column_rules: Optional[Dict[str, str]] = None, interactive: bool = False):
     """Process data from clipboard (copy-paste from Excel/Sheets)"""
     try:
         df = pd.read_clipboard()
-        print(f"Loaded clipboard data with {len(df)} rows and {len(df.columns)} columns")
+        print(f"{Fore.GREEN}✓{Style.RESET_ALL} Loaded clipboard data with {Fore.CYAN}{len(df)}{Style.RESET_ALL} rows and {Fore.CYAN}{len(df.columns)}{Style.RESET_ALL} columns")
         
         anonymizer = Scrambler()
 
@@ -66,13 +71,13 @@ def process_clipboard(column_rules: Optional[Dict[str, str]] = None, interactive
         
         # Copy back to clipboard
         df_anonymized.to_clipboard(index=False)
-        print("\nAnonymized data copied back to clipboard!")
+        print(f"\n{Fore.GREEN}✓{Style.RESET_ALL} Anonymized data copied back to clipboard!")
         
         # Also save to file
         output_file = f"anonymized_data_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
         df_anonymized.to_csv(output_file, index=False)
-        print(f"Also saved to: {output_file}")
+        print(f"{Fore.BLUE}Also saved to:{Style.RESET_ALL} {Fore.YELLOW}{output_file}{Style.RESET_ALL}")
         
     except Exception as e:
-        print(f"Error reading clipboard: {e}")
-        print("Make sure you've copied data from Excel/Sheets first")
+        print(f"{Fore.RED}✗{Style.RESET_ALL} Error reading clipboard: {Fore.RED}{e}{Style.RESET_ALL}")
+        print(f"{Fore.YELLOW}Make sure you've copied data from Excel/Sheets first{Style.RESET_ALL}")
