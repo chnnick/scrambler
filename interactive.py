@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Interactive mode for manual column anonymization selection
 """

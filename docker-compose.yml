@@ -1,0 +1,11 @@
+# Scrambler GUI – run the web interface
+# Usage: docker compose up
+# Then open http://localhost:8501
+
+services:
+  scrambler-gui:
+    build: .
+    ports:
+      - "8501:8501"
+    # No command = entrypoint runs with no args → Streamlit GUI
+    command: []
