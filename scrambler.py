@@ -1,29 +1,39 @@
-#!/usr/bin/env python3
 """
 Core anonymization logic for the Scrambler tool
 """
 
+import os
 import pandas as pd
 import hashlib
 import random
 from datetime import datetime, timedelta
 from faker import Faker
 import re
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from colorama import Fore, Back, Style, init
+import json
 
 # Initialize colorama for cross-platform color support
 init(autoreset=True)
 
-
 class Scrambler:
-    def __init__(self, seed=None):
-        """Initialize anonymizer with optional seed for reproducible results"""
+    def __init__(self, seed=None, store_mappings=False):
+        """
+        Initialize anonymizer with optional seed for reproducible results
+        
+        Args:
+            seed: Random seed for reproducible scrambling
+            store_mappings: If True, store reverse mappings for unscrambling
+        """
         if seed:
             Faker.seed(seed)
             random.seed(seed)
         self.fake = Faker()
         self.mapping_cache = {}
+        self.store_mappings = store_mappings
+        self.reverse_mappings = {}  # Stores scrambled -> original mappings
+        self.date_offsets = {}  # Stores date offsets for reversal
+        self.float_noise = {}  # Stores float noise for reversal
         
     def detect_data_type(self, column_name: str, sample_values: List[Any]) -> str:
         """Attempt to detect the type of data in a column based on name and values"""
@@ -69,13 +79,19 @@ class Scrambler:
         if pd.isna(email):
             return email
         # Generate a proper fake email with a realistic domain
-        return self.fake.email()
+        scrambled = self.fake.email()
+        if self.store_mappings:
+            self.reverse_mappings[scrambled] = email
+        return scrambled
     
     def anonymize_phone(self, phone: str) -> str:
         """Anonymize phone numbers"""
         if pd.isna(phone):
             return phone
-        return self.fake.phone_number()
+        scrambled = self.fake.phone_number()
+        if self.store_mappings:
+            self.reverse_mappings[scrambled] = phone
+        return scrambled
     
     def anonymize_name(self, name: str) -> str:
         """Anonymize names with consistent mapping"""
@@ -91,19 +107,28 @@ class Scrambler:
             else:
                 # Multiple words - generate full name
                 self.mapping_cache[name] = self.fake.name()
-        return self.mapping_cache[name]
+        scrambled = self.mapping_cache[name]
+        if self.store_mappings:
+            self.reverse_mappings[scrambled] = name
+        return scrambled
     
     def anonymize_ssn(self, ssn: str) -> str:
         """Anonymize SSN"""
         if pd.isna(ssn):
             return ssn
-        return self.fake.ssn()
+        scrambled = self.fake.ssn()
+        if self.store_mappings:
+            self.reverse_mappings[scrambled] = ssn
+        return scrambled
     
     def anonymize_address(self, address: str) -> str:
         """Anonymize addresses"""
         if pd.isna(address):
             return address
-        return self.fake.address().replace('\n', ', ')
+        scrambled = self.fake.address().replace('\n', ', ')
+        if self.store_mappings:
+            self.reverse_mappings[scrambled] = address
+        return scrambled
     
     def anonymize_date(self, date: Any) -> Any:
         """Anonymize dates by adding random offset"""
@@ -115,17 +140,35 @@ class Scrambler:
             if isinstance(date, str):
                 parsed_date = pd.to_datetime(date)
                 new_date = parsed_date + timedelta(days=offset)
-                return new_date.strftime('%Y-%m-%d')
+                scrambled = new_date.strftime('%Y-%m-%d')
             elif isinstance(date, (datetime, pd.Timestamp)):
-                return date + timedelta(days=offset)
+                scrambled_date = date + timedelta(days=offset)
+                scrambled = scrambled_date.strftime('%Y-%m-%d') if hasattr(scrambled_date, 'strftime') else str(scrambled_date)
+            else:
+                scrambled_date = date + timedelta(days=offset)
+                scrambled = str(scrambled_date)
+            
+            if self.store_mappings:
+                # Store offset for reversal - use scrambled date as key
+                scrambled_key = str(scrambled)
+                original_key = str(date) if isinstance(date, str) else date.isoformat() if hasattr(date, 'isoformat') else str(date)
+                self.date_offsets[scrambled_key] = {'original': original_key, 'offset': -offset}
+            
+            return scrambled
         except:
-            return self.hash_value(str(date))
+            hashed = self.hash_value(str(date))
+            if self.store_mappings:
+                self.reverse_mappings[hashed] = str(date)
+            return hashed
     
     def anonymize_id(self, id_value: Any) -> str:
         """Anonymize IDs with consistent hashing"""
         if pd.isna(id_value):
             return id_value
-        return str(self.fake.random_int(min=1000000, max=9999999))
+        scrambled = str(self.fake.random_int(min=1000000, max=9999999))
+        if self.store_mappings:
+            self.reverse_mappings[scrambled] = str(id_value)
+        return scrambled
     
     def anonymize_float(self, value: float) -> float:
         """Anonymize float values by adding noise"""
@@ -135,9 +178,17 @@ class Scrambler:
             num_value = float(value)
             # Add ±10% noise
             noise = random.uniform(-0.1, 0.1) * num_value
-            return round(num_value + noise, 2)
+            scrambled = round(num_value + noise, 2)
+            if self.store_mappings:
+                # Store using scrambled value as string key
+                scrambled_key = str(scrambled)
+                self.float_noise[scrambled_key] = {'original': num_value, 'noise': -noise}
+            return scrambled
         except:
-            return self.hash_value(str(value))
+            hashed = self.hash_value(str(value))
+            if self.store_mappings:
+                self.reverse_mappings[hashed] = str(value)
+            return hashed
     
     def anonymize_integer(self, value: int) -> int:
         """Anonymize integer values by randomizing each digit consistently"""
@@ -159,7 +210,11 @@ class Scrambler:
                 # Keep non-digit characters as-is (like decimal points, signs)
                 result_digits.append(digit)
         
-        return int(''.join(result_digits))
+        scrambled = int(''.join(result_digits))
+        if self.store_mappings:
+            # Store digit mapping for reversal
+            self.reverse_mappings[str(scrambled)] = str(value)
+        return scrambled
     
     def hash_value(self, value: str) -> str:
         """Create a deterministic hash of a value"""
@@ -169,7 +224,10 @@ class Scrambler:
         """Generic anonymization using hashing"""
         if pd.isna(value):
             return value
-        return self.hash_value(str(value))[:16]
+        hashed = self.hash_value(str(value))[:16]
+        if self.store_mappings:
+            self.reverse_mappings[hashed] = str(value)
+        return hashed
     
     def anonymize_dataframe(self, df: pd.DataFrame, column_rules: Dict[str, str] = None) -> pd.DataFrame:
         """
@@ -181,12 +239,19 @@ class Scrambler:
         """
         df_copy = df.copy()
         
+        # Store column types for unscrambling
+        if self.store_mappings:
+            self.reverse_mappings['_column_types'] = {}
+        
         for column in df_copy.columns:
             # Determine anonymization method
             if column_rules and column in column_rules:
                 data_type = column_rules[column]
             else:
                 data_type = self.detect_data_type(column, df_copy[column].head(10).tolist())
+            
+            if self.store_mappings:
+                self.reverse_mappings['_column_types'][column] = data_type
             
             print(f"{Fore.CYAN}→{Style.RESET_ALL} Anonymizing column {Fore.YELLOW}'{column}'{Style.RESET_ALL} as type: {Fore.GREEN}{data_type}{Style.RESET_ALL}")
             
@@ -215,3 +280,34 @@ class Scrambler:
                 df_copy[column] = df_copy[column].apply(self.anonymize_generic)
         
         return df_copy
+    
+    def get_mappings(self) -> Dict[str, Any]:
+        """Get all mappings for saving"""
+        return {
+            'reverse_mappings': self.reverse_mappings,
+            'date_offsets': self.date_offsets,
+            'float_noise': self.float_noise,
+            'digit_mappings': {k: v for k, v in self.mapping_cache.items() if k.isdigit()}
+        }
+    
+    def get_serializable_mappings(self) -> Dict[str, Any]:
+        """Return mappings as JSON-serializable dict (for saving or in-memory use)."""
+        mappings = self.get_mappings()
+        out = {}
+        for key, value in mappings.items():
+            if key == 'date_offsets':
+                out[key] = {str(k): v for k, v in value.items()}
+            elif key == 'float_noise':
+                out[key] = {str(k): v for k, v in value.items()}
+            else:
+                out[key] = {str(k): str(v) for k, v in value.items()} if isinstance(value, dict) else value
+        return out
+
+    def save_mappings(self, filepath: str):
+        """Save mappings to JSON file"""
+        dirpath = os.path.dirname(filepath)
+        if dirpath:
+            os.makedirs(dirpath, exist_ok=True)
+        with open(filepath, 'w') as f:
+            json.dump(self.get_serializable_mappings(), f, indent=2)
+        print(f"{Fore.GREEN}✓{Style.RESET_ALL} Mappings saved to: {Fore.YELLOW}{filepath}{Style.RESET_ALL}")

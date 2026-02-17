@@ -10,6 +10,7 @@ A Python tool for anonymizing sensitive data in CSV and Excel files while preser
 - 📋 **Clipboard Support**: Process data directly from Excel/Google Sheets
 - ⚙️ **Custom Rules**: Override automatic detection with JSON configuration
 - 🔄 **Reproducible**: Use seeds for consistent anonymization results
+- 🔓 **Unscrambling**: Reverse scrambling operations using stored mappings (perfect for AI analysis workflows)
 
 ## Installation
 
@@ -54,11 +55,29 @@ python main.py --clipboard -i
 
 ## Advanced Usage
 
-### Reproducible Results
+### Reproducible Results & Unscrambling
 ```bash
 # Use seed for consistent anonymization
 python main.py data.csv -s 12345
+
+# Store mappings for unscrambling (requires seed)
+python main.py data.csv -s 12345 -m
+# This creates: anonymized_data.csv and anonymized_data_mappings.json
+
+# Unscramble a file using stored mappings
+python main.py scrambled_data.csv -u mappings.json -o original_data.csv
 ```
+
+**Unscrambling Workflow for AI Analysis:**
+1. Scramble your data with a seed and save mappings:
+   ```bash
+   python main.py sensitive_data.csv -s 42 -m -o scrambled_data.csv
+   ```
+2. Send the scrambled data to an AI for analysis
+3. Unscramble the AI's analysis results:
+   ```bash
+   python main.py ai_analysis_results.csv -u scrambled_data_mappings.json -o final_analysis.csv
+   ```
 
 ### Custom Anonymization Rules
 Create a JSON file (`rules.json`) to specify how each column should be anonymized:
@@ -109,6 +128,8 @@ Options:
   -s, --seed INT        Random seed for reproducible results
   -r, --rules FILE      JSON file with column anonymization rules
   -i, --interactive     Manually process each column for anonymization
+  -m, --mappings        Store mappings for unscrambling (use with -s/--seed)
+  -u, --unscramble FILE Unscramble a file using mappings JSON file
   -h, --help            Show help message
 ```
 
@@ -167,6 +188,16 @@ Run with custom rules:
 python main.py employee_data.csv -r custom_rules.json -o safe_employee_data.csv
 ```
 
+### Example 6: Scrambling with Mappings for Unscrambling
+```bash
+# Scramble data and save mappings
+python main.py sensitive_data.csv -s 42 -m -o scrambled.csv
+# Creates: scrambled.csv and scrambled_mappings.json
+
+# Later, unscramble analysis results
+python main.py ai_analysis.csv -u scrambled_mappings.json -o final_results.csv
+```
+
 ## How It Works
 
 1. **Data Type Detection**: The script analyzes column names and sample data to automatically detect data types
@@ -205,6 +236,9 @@ pip install pandas faker openpyxl
 - Use `skip` type for columns that don't need anonymization
 - Set a seed for reproducible results during testing
 
-# try it out!
-`python main.py test_data.csv -i`
+## Try it out
+
+```bash
+python main.py test_data/test_data.csv -i
+```
 
