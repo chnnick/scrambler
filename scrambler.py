@@ -20,7 +20,7 @@ class Scrambler:
     def __init__(self, seed=None, store_mappings=False):
         """
         Initialize anonymizer with optional seed for reproducible results
-        
+
         Args:
             seed: Random seed for reproducible scrambling
             store_mappings: If True, store reverse mappings for unscrambling
@@ -31,9 +31,9 @@ class Scrambler:
         self.fake = Faker()
         self.mapping_cache = {}
         self.store_mappings = store_mappings
-        self.reverse_mappings = {}  # Stores scrambled -> original mappings
-        self.date_offsets = {}  # Stores date offsets for reversal
-        self.float_noise = {}  # Stores float noise for reversal
+        self.reverse_mappings = {}
+        self.date_offsets = {}
+        self.float_noise = {}
         
     def detect_data_type(self, column_name: str, sample_values: List[Any]) -> str:
         """Attempt to detect the type of data in a column based on name and values"""
@@ -149,7 +149,6 @@ class Scrambler:
                 scrambled = str(scrambled_date)
             
             if self.store_mappings:
-                # Store offset for reversal - use scrambled date as key
                 scrambled_key = str(scrambled)
                 original_key = str(date) if isinstance(date, str) else date.isoformat() if hasattr(date, 'isoformat') else str(date)
                 self.date_offsets[scrambled_key] = {'original': original_key, 'offset': -offset}
@@ -180,7 +179,6 @@ class Scrambler:
             noise = random.uniform(-0.1, 0.1) * num_value
             scrambled = round(num_value + noise, 2)
             if self.store_mappings:
-                # Store using scrambled value as string key
                 scrambled_key = str(scrambled)
                 self.float_noise[scrambled_key] = {'original': num_value, 'noise': -noise}
             return scrambled
@@ -212,7 +210,6 @@ class Scrambler:
         
         scrambled = int(''.join(result_digits))
         if self.store_mappings:
-            # Store digit mapping for reversal
             self.reverse_mappings[str(scrambled)] = str(value)
         return scrambled
     
@@ -239,7 +236,6 @@ class Scrambler:
         """
         df_copy = df.copy()
         
-        # Store column types for unscrambling
         if self.store_mappings:
             self.reverse_mappings['_column_types'] = {}
         

@@ -23,6 +23,20 @@ Will install the `pandas`, `faker`, `openpyxl`, `colorama` python libraries
 pip install -r requirements.txt
 ```
 
+### Docker (optional)
+No Python needed on your machine. Install [Docker](https://docs.docker.com/get-docker/), then from the project root:
+
+```bash
+# Build the image once
+make docker-build
+
+# Run the CLI (any args you’d pass to python main.py)
+make docker-cli ARGS="test_data/test_data.csv -s 42 -m -o out.csv"
+make docker-cli ARGS="--help"
+```
+
+Or with `docker` directly: `docker build -t scrambler .` then `docker run --rm -v "$PWD":/app scrambler <your-args>`. The `-v "$PWD":/app` mounts your current directory so the container can read/write files in the project.
+
 ## Quick Start
 
 ### Basic Usage
